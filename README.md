@@ -25,7 +25,7 @@ Single file, standard library only. Works on Node 20 or newer.
 ## Running it
 
 ```sh
-npx duduf sample.units
+node --experimental-strip-types src/index.ts sample.units
 ```
 
 From code:
