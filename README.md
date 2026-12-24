@@ -1,70 +1,73 @@
 # duduf
 
-duduf: point it at your measured quantities, get a list of area volume findings, nothing more.
+Small Python command for pack size across Git repositories, written so the output can be committed and diffed.
 
-duduf - area volume for measured quantities, in TypeScript
+duduf - pack size for Git repositories, in Python
 
+## More docs
 
-## Documentation
-
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about area volume
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/duduf/releases) and [wiki](https://github.com/gomyx/duduf/wiki)
-
-## Getting it
-
-```sh
-npm install github:gomyx/duduf
-```
-
-Single file, standard library only. Works on Node 20 or newer.
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Running it
 
 ```sh
-node --experimental-strip-types src/index.ts sample.units
+python -m duduf sample.git
 ```
 
 From code:
 
-```ts
-import { run } from "./index";
+```python
+from main import run
 
-process.exitCode = run(["--format ndjson", "sample.units"]);
+code = run(["--format ndjson", "sample.git"])
+raise SystemExit(code)
 ```
 
 Exit codes: 0 clean, 1 findings, 2 unreadable input.
+
+## Motivation
+
+Background. Tags can be lightweight or annotated, with different metadata. On top of that, default branch names vary between main, master and others.
+
+## Getting it
+
+```sh
+pip install git+https://github.com/gomyx/duduf
+```
+
+Single file, standard library only. Works on Python 3.10 or newer.
+
+## What it catches
+
+- Shallow clones hide history that age checks depend on.
+- Commit dates and author dates differ after a rebase.
+- Merged branches are not always deleted on the remote.
 
 ## Flags
 
 | Option | Effect |
 |---|---|
-| `--format ndjson` | one JSON object per finding |
+| `--limit N` | inspect at most N refs |
 | `-` | read from stdin |
-| `--write` | save a repaired copy as <input>.fixed |
+| `--fail-fast` | stop at the first finding |
 | `--silent` | suppress output; rely on the exit code |
-| `--limit N` | inspect at most N quantitys |
+| `--write` | save a repaired copy as <input>.fixed |
 
-## Motivation
+## Known gaps
 
-The short version: kB means 1000 bytes and KiB means 1024, and tools mix them freely. Also, floating-point rounding makes repeated unit conversion drift.
-
-## What it catches
-
-- Fahrenheit-Celsius conversion has an offset, so ratios do not survive it.
-- US customary and imperial gallons differ by about 20 percent.
-- The abbreviation m can mean metre or minute depending on context.
+Malformed refs are flagged, not repaired.
 
 ## Questions
 
+**Does it work in pipelines?**
+That is the main use. Check the exit code, or parse the ndjson.
+
+**Will it modify my Git repositories?**
+No. `--write` creates a separate file and leaves the original alone.
+
 **Why one file?**
 So it can be vendored into a repo and reviewed in a few minutes.
-
-**Will it modify my measured quantities?**
-No. `--write` creates a separate file and leaves the original alone.
 
 **Is the ordering deterministic?**
 Findings are ordered by position, then by rule name.
@@ -72,21 +75,22 @@ Findings are ordered by position, then by rule name.
 
 ## Helping out
 
-Patches with a fixture are easy to merge.
+Bug reports with a tiny reproducing ref get fixed first.
 
-## Notes on measured quantities
+## Notes on Git repositories
 
-KB means 1000 bytes and KiB means 1024, and tools mix them freely. Floating-point rounding makes repeated unit conversion drift. Fahrenheit-Celsius conversion has an offset, so ratios do not survive it. US customary and imperial gallons differ by about 20 percent. The abbreviation m can mean metre or minute depending on context. Dimensionless ratios still need a stated base to compare.
+Tags can be lightweight or annotated, with different metadata. Default branch names vary between main, master and others. Shallow clones hide history that age checks depend on. Commit dates and author dates differ after a rebase. Merged branches are not always deleted on the remote. Branch names can contain slashes, which look like paths.
 
 ## Sample output
 
 ```
-duduf [note] quantity #1: kB means 1000 bytes and KiB means 1024, and tools mix them f
-duduf [pass] quantity #2: floating-point rounding makes repeated unit conversion drift
-duduf [repair] quantity #3: Fahrenheit-Celsius conversion has an offset, so ratios do no
-duduf [pass] quantity #4: US customary and imperial gallons differ by about 20 percent
-duduf [note] quantity #5: the abbreviation m can mean metre or minute depending on con
-duduf [pass] quantity #6: dimensionless ratios still need a stated base to compare
+duduf [repair] ref #1: tags can be lightweight or annotated, with different metadat
+duduf [pass] ref #2: default branch names vary between main, master and others
+duduf [pass] ref #3: shallow clones hide history that age checks depend on
+duduf [pass] ref #4: commit dates and author dates differ after a rebase
+duduf [note] ref #5: merged branches are not always deleted on the remote
+duduf [pass] ref #6: branch names can contain slashes, which look like paths
+duduf [repair] ref #7: tags can be lightweight or annotated, with different metadat
 ```
 
 ## Tests
@@ -95,8 +99,8 @@ Each rule has a fixture under tests/ and an expected report; the runner diffs th
 
 ## Choices made
 
-Output is ordered and reproducible. Ambiguity is reported, never guessed. Flags only, no config file.
+Findings go to stdout, diagnostics to stderr. Strict by default, with flags to loosen. Flags only, no config file.
 
 ## History
 
-- v0.1.0: initial tagged release.
+- main: work in progress.
